@@ -8,6 +8,7 @@ export interface IControllerRepository<R extends Repository<T> & Partial<IReposi
   routes: IRouteDefinition[];
   create(repoType: R | (new () => R), router?: Router): Router;
 }
+
 export class ControllerRepositoryReadWrite<R extends Repository<T> & IRepositoryReadable<T> & IRepositoryWritable<T>, T extends IPkName<T> = any> extends ControllerBase {
   private _repository!: R;
 
@@ -22,11 +23,11 @@ export class ControllerRepositoryReadWrite<R extends Repository<T> & IRepository
       if (!this.options?.baseRouteCheckAuth || !this.options?.checkRouteMiddleware) return route;
       for (const entry of this.options.baseRouteCheckAuth) {
         if (entry.verb.toLowerCase() === route.verb.toLowerCase() && entry.path === route.path) {
-          route.featureCode = entry.featureCode
-          route.options = entry.options
+          route.featureCode = entry.featureCode;
+          route.options = entry.options;
         }
       }
-      return route
+      return route;
     });
 
     this.defineRoutes(...permissionedBaseRoutes);
@@ -50,10 +51,7 @@ export class ControllerRepositoryReadonly<T extends IPkName<T>, R extends Reposi
 
   public constructor() {
     super();
-    this.defineRoutes(
-      { verb: 'get', path: "/", handlers: this.getAll },
-      { verb: 'get', path: '/:id', handlers: this.getById },
-    );
+    this.defineRoutes({ verb: 'get', path: '/', handlers: this.getAll }, { verb: 'get', path: '/:id', handlers: this.getById });
   }
 
   public create(repoType: new () => R, router?: Router) {
@@ -66,7 +64,7 @@ export class ControllerRepositoryReadonly<T extends IPkName<T>, R extends Reposi
   public async getAll(req: Request, res: Response): Promise<void> {
     try {
       const include = req.query.include;
-      const where = req.query.filter;// TODO will probably not work "as is"
+      const where = req.query.filter; // TODO will probably not work "as is"
       const options = where || include ? { where, include } : undefined;
 
       const result = await (req as IControllerInstanceType<ControllerRepositoryReadonly<T, R>>)._this._repository.get(options);
@@ -92,13 +90,9 @@ export class ControllerRepositoryReadonly<T extends IPkName<T>, R extends Reposi
 export class ControllerRepositoryWriteonly<T extends IPkName<T>, R extends Repository<T> & IRepositoryWritable<T>> extends ControllerBase {
   private _repository!: R;
 
-  public constructor() {
-    super();
-    this.defineRoutes(
-      { verb: 'post', path: "/", handlers: this.post },
-      { verb: 'patch', path: "/:id", handlers: this.patch },
-      { verb: 'delete', path: "/:id", handlers: this.delete },
-    );
+  public constructor(options?: ControllerAuthOptions) {
+    super(options);
+    this.defineRoutes({ verb: 'post', path: '/', handlers: this.post }, { verb: 'patch', path: '/:id', handlers: this.patch }, { verb: 'delete', path: '/:id', handlers: this.delete });
   }
   public create(repoType: new () => R, router?: Router) {
     this._repository = new repoType();
@@ -109,10 +103,11 @@ export class ControllerRepositoryWriteonly<T extends IPkName<T>, R extends Repos
 
   public async post(req: Request, res: Response): Promise<void> {
     try {
+      const _this = (req as IControllerInstanceType<ControllerRepositoryWriteonly<T, R>>)._this;
       const include = req.query.include;
       const options = include ? { include } : undefined;
 
-      const result = await (req as IControllerInstanceType<ControllerRepositoryWriteonly<T, R>>)._this._repository.post(req.body, options);
+      const result = await _this._repository.post(req.body, options);
       res.json(result);
     } catch (err: unknown) {
       Utils.inst.handleCatch(err as Error, res);
@@ -121,10 +116,11 @@ export class ControllerRepositoryWriteonly<T extends IPkName<T>, R extends Repos
 
   public async patch(req: Request, res: Response): Promise<void> {
     try {
+      const _this = (req as IControllerInstanceType<ControllerRepositoryWriteonly<T, R>>)._this;
       const include = req.query.include;
       const options = include ? { include } : undefined;
 
-      const result = await (req as IControllerInstanceType<ControllerRepositoryWriteonly<T, R>>)._this._repository.patch(req.params.id, req.body, options);
+      const result = await _this._repository.patch(req.params.id, req.body, options);
       res.json(result);
     } catch (err: unknown) {
       Utils.inst.handleCatch(err as Error, res);
